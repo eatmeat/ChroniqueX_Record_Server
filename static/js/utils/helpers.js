@@ -42,16 +42,15 @@ export function getSettingsFromDOM(container = document) {
     };
 
     return {
-        // Для элементов с ID, которые могут дублироваться, используем getChecked/getVal,
-        // которые уже работают в контексте переданного `container`.
-        use_custom_prompt: getChecked('#use-custom-prompt'),
-        prompt_addition: getVal('#prompt-addition'),
-        add_meeting_date: getChecked('#add-meeting-date'),
-        meeting_date_source: getVal('input[name="meeting_date_source"]:checked'), // name уникален, префикс не нужен
-        active_meeting_name_template_id: getVal('input[name="active_meeting_name_template"]:checked'), // name уникален
+        // Селекторы по name-атрибуту переживают удаление id у клонов в модалке.
+        use_custom_prompt: getChecked('input[name="use_custom_prompt"]'),
+        prompt_addition: getVal('textarea[name="prompt_addition"]'),
+        add_meeting_date: getChecked('input[name="add_meeting_date"]'),
+        meeting_date_source: getVal('input[name="meeting_date_source"]:checked'),
+        active_meeting_name_template_id: getVal('input[name="active_meeting_name_template"]:checked, input[name="active_meeting_name_template_modal"]:checked'),
         selected_contacts: [...container.querySelectorAll('.contact-group-list input[type="checkbox"]:checked')].map(cb => cb.value).filter(Boolean),
         context_file_rules: getContextFileRulesFromDOM(container),
         meeting_name_templates: getMeetingNameTemplatesFromDOM(container),
-        confirm_prompt_on_action: getChecked('#confirm-prompt-on-action'),
+        confirm_prompt_on_action: getChecked('input[name="confirm_prompt_on_action"]'),
     };
 }

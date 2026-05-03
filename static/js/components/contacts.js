@@ -128,7 +128,7 @@ async function deleteGroup(name, container = document) {
 
 function renderContacts(forceFullRedraw = false, container = document, overrideSelectedIds = null) {
     const isModal = container !== document;
-    const listContainer = container.querySelector(isModal ? '#modal-contacts-content-wrapper #contacts-list-container' : '#contacts-list-container');
+    const listContainer = container.querySelector('.js-contacts-list-container');
     if (!listContainer) return;
 
     function createGroupHeader(group) {
@@ -525,8 +525,8 @@ function bindContainerEvents(container, isModal, listContainer, onUpdate, initia
     }
 
     // --- Обработчики добавления группы ---
-    container.querySelector(isModal ? '#modal-contacts-content-wrapper #add-group-btn' : '#add-group-btn')?.addEventListener('click', async () => {
-         const groupNameInput = container.querySelector(isModal ? '#modal-contacts-content-wrapper #new-group-name' : '#new-group-name');
+    container.querySelector('.js-add-group-btn')?.addEventListener('click', async () => {
+         const groupNameInput = container.querySelector('.js-new-group-name');
          const groupName = groupNameInput.value.trim();
          console.log(`[Contacts] Попытка добавить группу с именем: "${groupName}"`);
          if (!groupName) {
@@ -551,8 +551,8 @@ function bindContainerEvents(container, isModal, listContainer, onUpdate, initia
          }
     });
 
-    container.querySelector(isModal ? '#modal-contacts-content-wrapper #new-group-name' : '#new-group-name')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') container.querySelector(isModal ? '#modal-contacts-content-wrapper #add-group-btn' : '#add-group-btn').click();
+    container.querySelector('.js-new-group-name')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') container.querySelector('.js-add-group-btn').click();
     });
 
     // --- Единый обработчик на контейнер для всех чекбоксов ---
@@ -579,7 +579,7 @@ function bindContainerEvents(container, isModal, listContainer, onUpdate, initia
 
 export function initContacts(container = document, onUpdate = null, initialSettings = null) {
     const isModal = container !== document;
-    const listContainer = container.querySelector(isModal ? '#modal-contacts-content-wrapper #contacts-list-container' : '#contacts-list-container');
+    const listContainer = container.querySelector('.js-contacts-list-container');
     if(!listContainer) return;
 
     if (!isModal) {

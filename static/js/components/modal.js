@@ -10,11 +10,16 @@ async function hideConfirmationModal() {
     modal.style.display = 'none';
     document.body.style.overflow = '';
 
+    // Очищаем содержимое колонок — иначе клон с дублирующимися id висит в DOM до следующего открытия.
+    if (modalSettingsCol) modalSettingsCol.innerHTML = '';
+    if (modalContactsCol) modalContactsCol.innerHTML = '';
+    if (modalPreviewCol) modalPreviewCol.innerHTML = '';
+
     // После закрытия модального окна, перезагружаем глобальные настройки на основной странице,
     // чтобы сбросить любые случайные изменения, которые могли быть сделаны в DOM, но не сохранены.
     await loadSettings(); // Сбрасывает настройки
     initContacts(); // Переинициализируем обработчики контактов на основной странице
-    
+
     onConfirmCallback = null;
     modalPausedRecording = false;
 }
@@ -49,7 +54,7 @@ export function showConfirmationModal(onConfirm, recordingInfo = null) {
             body: JSON.stringify(requestBody),
         });
         const data = await response.json();
-        const modalPreviewContent = modal.querySelector('#prompt-preview-content');
+        const modalPreviewContent = modal.querySelector('.js-prompt-preview-content');
         if (modalPreviewContent) {
             modalPreviewContent.textContent = data.prompt_text || '';
         }
@@ -82,6 +87,12 @@ export function showConfirmationModal(onConfirm, recordingInfo = null) {
     const settingsContent = document.getElementById('settings-tab').cloneNode(true);
     const contactsContent = document.getElementById('contacts-content-wrapper').cloneNode(true);
     const previewContent = document.getElementById('prompt-preview-container').cloneNode(true);
+
+    // Удаляем все вложенные id у клонов, чтобы исключить коллизии с оригиналами.
+    // Селекторы кода используют классы (`js-...`) и name-атрибуты, которые сохраняются.
+    [settingsContent, contactsContent, previewContent].forEach(root => {
+        root.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    });
 
     modalSettingsCol.innerHTML = '<h4>Настройки</h4>';
     modalContactsCol.innerHTML = '<h4>Голоса <span id="modal-selected-contacts-count" class="selected-count"></span></h4>';
@@ -162,7 +173,7 @@ export function initModal() {
             body: JSON.stringify({ ...settingsFromModal }),
         });
         const data = await response.json();
-        const modalPreviewContent = modal.querySelector('#prompt-preview-content');
+        const modalPreviewContent = modal.querySelector('.js-prompt-preview-content');
         if (modalPreviewContent) {
             modalPreviewContent.textContent = data.prompt_text || '';
         }
@@ -187,6 +198,8 @@ export function initModal() {
     modal.addEventListener('change', (e) => {
         if (e.target.matches('input[type="radio"], input[type="checkbox"]')) saveAndPreviewFromModal();
     });
+    // Обновление preview при удалении/добавлении строк-шаблонов и правил в модалке.
+    modal.addEventListener('modal-content-changed', () => saveAndPreviewFromModal());
     // --- Конец инициализации обработчиков ---
 
     modalConfirmBtn.addEventListener('click', async () => {

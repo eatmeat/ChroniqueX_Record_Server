@@ -65,7 +65,7 @@
 
         <div id="prompt-preview-container" class="prompt-preview-container" style="display: none;">
             <h4>Дополнение промпта</h4>
-            <pre id="prompt-preview-content"></pre>
+            <pre id="prompt-preview-content" class="js-prompt-preview-content"></pre>
         </div>
         
         <div id="settings-save-status" style="text-align: center; margin-bottom: 15px; height: 1em;"></div>
@@ -125,7 +125,7 @@
                                     Добавлять дату в начало промпта (в формате <code># Дата собрания: ...</code>)
                                 </label>
                             </div>
-                            <div class="form-group" id="meeting-date-source-group">
+                            <div class="form-group js-meeting-date-source-group" id="meeting-date-source-group">
                                 <label><input type="radio" name="meeting_date_source" value="current"> Текущая дата</label>
                                 <label><input type="radio" name="meeting_date_source" value="folder"> Дата из папки с записью</label>
                             </div>
@@ -135,10 +135,10 @@
                     <div class="settings-group collapsed">
                         <h4 class="settings-group-header"><span class="expand-icon"></span>Название собрания</h4>
                         <div class="settings-group-content">
-                            <div id="meeting-name-templates-container">
+                            <div id="meeting-name-templates-container" class="js-meeting-name-templates-container">
                                 <!-- Шаблоны будут отрисованы здесь с помощью JS -->
                             </div>
-                            <button type="button" id="add-meeting-name-template-btn" class="action-btn">Добавить шаблон</button>
+                            <button type="button" id="add-meeting-name-template-btn" class="action-btn js-add-meeting-name-template-btn">Добавить шаблон</button>
                         </div>
                     </div>
 
@@ -154,8 +154,8 @@
                                 </ul>
                                 <p>Доступные плейсхолдеры в "Добавке к промпту": <code>{filename}</code>, <code>{content}</code>.</p>
                             </div>
-                            <div id="context-file-rules-container"></div>
-                            <button type="button" id="add-context-rule-btn" class="action-btn">Добавить правило</button>
+                            <div id="context-file-rules-container" class="js-context-file-rules-container"></div>
+                            <button type="button" id="add-context-rule-btn" class="action-btn js-add-context-rule-btn">Добавить правило</button>
                         </div>
                     </div>
                     
@@ -186,12 +186,12 @@
     
                     <div class="contacts-management">
                         <div class="add-item-row">
-                            <input type="text" id="new-group-name" class="add-item-input" placeholder="Название новой группы...">
-                            <button id="add-group-btn" class="action-btn">Добавить</button>
+                            <input type="text" id="new-group-name" class="add-item-input js-new-group-name" placeholder="Название новой группы...">
+                            <button id="add-group-btn" class="action-btn js-add-group-btn">Добавить</button>
                         </div>
                     </div>
-    
-                    <div id="contacts-list-container">
+
+                    <div id="contacts-list-container" class="js-contacts-list-container">
                         <!-- Контакты будут загружены сюда через JS -->
                     </div>
                 </div>

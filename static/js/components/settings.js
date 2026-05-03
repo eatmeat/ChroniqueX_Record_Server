@@ -44,22 +44,29 @@ function addContextRuleRow(pattern = '', prompt = '', isEnabled = true, containe
     return ruleItem;
 }
 
-function renderContextFileRules(rules = []) {
-    if (!contextRulesContainer) return;
-    contextRulesContainer.innerHTML = '';
+function renderContextFileRules(rules = [], container = document) {
+    const isModal = container !== document;
+    const localContainer = container.querySelector('.js-context-file-rules-container');
+    if (!localContainer) return;
+    localContainer.innerHTML = '';
+
+    const onUpdate = isModal
+        ? () => container.dispatchEvent(new CustomEvent('modal-content-changed', { bubbles: true }))
+        : () => saveSettings(['context_file_rules'], document).then(() => updatePromptPreview());
+
     if (rules && rules.length > 0) {
         rules.forEach(rule => {
-            addContextRuleRow(rule.pattern, rule.prompt, rule.enabled, contextRulesContainer, () => saveSettings(['context_file_rules']).then(updatePromptPreview));
+            addContextRuleRow(rule.pattern, rule.prompt, rule.enabled, localContainer, onUpdate);
         });
     } else {
-        addContextRuleRow('', '', true, contextRulesContainer, () => saveSettings(['context_file_rules']).then(updatePromptPreview));
+        addContextRuleRow('', '', true, localContainer, onUpdate);
     }
 }
 
 async function updatePromptPreview(container = document) {
     const isModal = container !== document;
     const localPromptPreviewContainer = container.querySelector(isModal ? '#modal-preview-col' : '#prompt-preview-container');
-    const localPromptPreviewContent = container.querySelector('#prompt-preview-content'); // ID is unique within the cloned structure
+    const localPromptPreviewContent = container.querySelector('.js-prompt-preview-content');
 
     if (!localPromptPreviewContainer || !localPromptPreviewContent) return;
 
@@ -81,16 +88,18 @@ async function updatePromptPreview(container = document) {
     } catch (error) { console.error('Error fetching prompt preview:', error); }
 }
 
-function createMeetingNameTemplateRow(template, activeId, isEditable) {
+function createMeetingNameTemplateRow(template, activeId, isEditable, container = document) {
+    const isModal = container !== document;
     const item = document.createElement('div');
     item.className = 'meeting-name-template-item';
     item.dataset.id = template.id;
 
-    const radioId = `template-radio-${template.id}`;
+    const radioId = `template-radio-${template.id}${isModal ? '-modal' : ''}`;
+    const radioName = `active_meeting_name_template${isModal ? '_modal' : ''}`;
     const isChecked = template.id === activeId || (activeId === null && template.id === 'null');
 
     item.innerHTML = `
-        <input type="radio" id="${radioId}" name="active_meeting_name_template" value="${template.id}" ${isChecked ? 'checked' : ''}>
+        <input type="radio" id="${radioId}" name="${radioName}" value="${template.id}" ${isChecked ? 'checked' : ''}>
         <label for="${radioId}" class="meeting-name-template-label"></label>
     `;
 
@@ -103,38 +112,51 @@ function createMeetingNameTemplateRow(template, activeId, isEditable) {
         const input = label.querySelector('input');
         const removeBtn = label.querySelector('button');
 
-        input.addEventListener('input', () => { saveSettings(['meeting_name_templates']).then(() => updatePromptPreview()); });
-        removeBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            item.remove();
-            saveSettings(['meeting_name_templates']).then(() => updatePromptPreview());
-        });
+        if (isModal) {
+            // В модалке: input bubbles до modal -> делегированный handler обновит preview;
+            // на сервер ничего не отправляем — сохранение только при Confirm.
+            removeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                item.remove();
+                container.dispatchEvent(new CustomEvent('modal-content-changed', { bubbles: true }));
+            });
+        } else {
+            input.addEventListener('input', () => { saveSettings(['meeting_name_templates'], document).then(() => updatePromptPreview()); });
+            removeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                item.remove();
+                saveSettings(['meeting_name_templates'], document).then(() => updatePromptPreview());
+            });
+        }
     } else {
         label.textContent = template.template;
     }
 
-    item.querySelector('input[type="radio"]').addEventListener('change', () => { saveSettings(['active_meeting_name_template_id']).then(() => updatePromptPreview()); });
+    if (!isModal) {
+        item.querySelector('input[type="radio"]').addEventListener('change', () => { saveSettings(['active_meeting_name_template_id'], document).then(() => updatePromptPreview()); });
+    }
+    // В модалке radio change bubbles до modal — делегированный change handler обновит preview.
 
     return item;
 }
 
 function renderMeetingNameTemplates(templates = [], activeId = null, container = document) {
-    const localContainer = container.querySelector('#meeting-name-templates-container');
+    const localContainer = container.querySelector('.js-meeting-name-templates-container');
     if (!localContainer) return;
     localContainer.innerHTML = '';
 
-    const noneOption = createMeetingNameTemplateRow({ id: 'null', template: 'Не добавлять' }, activeId, false);
+    const noneOption = createMeetingNameTemplateRow({ id: 'null', template: 'Не добавлять' }, activeId, false, container);
     localContainer.appendChild(noneOption);
 
     templates.forEach(template => {
-        const templateRow = createMeetingNameTemplateRow(template, activeId, true);
+        const templateRow = createMeetingNameTemplateRow(template, activeId, true, container);
         localContainer.appendChild(templateRow);
     });
 }
 
-async function saveSettings(keysToSave = null) {
-    const currentSettings = getSettingsFromDOM(document);
-    
+async function saveSettings(keysToSave = null, container = document) {
+    const currentSettings = getSettingsFromDOM(container);
+
     let settingsToSave = currentSettings;
     if (Array.isArray(keysToSave)) {
         settingsToSave = {};
@@ -179,23 +201,23 @@ export async function loadSettings(settingsObj = null, container = document) {
         settings = settingsObj;
     }
     
-    const useCustomPrompt = container.querySelector('#use-custom-prompt');
+    const useCustomPrompt = container.querySelector('input[name="use_custom_prompt"]');
     if(useCustomPrompt) useCustomPrompt.checked = settings.use_custom_prompt;
 
-    const promptAddition = container.querySelector('#prompt-addition');
+    const promptAddition = container.querySelector('textarea[name="prompt_addition"]');
     if(promptAddition) promptAddition.value = settings.prompt_addition;
 
-    const localAddMeetingDateCheckbox = container.querySelector('#add-meeting-date');
+    const localAddMeetingDateCheckbox = container.querySelector('input[name="add_meeting_date"]');
     if(localAddMeetingDateCheckbox) localAddMeetingDateCheckbox.checked = settings.add_meeting_date;
 
     const dateSourceRadio = container.querySelector(`input[name="meeting_date_source"][value="${settings.meeting_date_source}"]`);
     if (dateSourceRadio) dateSourceRadio.checked = true;
 
-    const localConfirmCheckbox = container.querySelector('#confirm-prompt-on-action');
+    const localConfirmCheckbox = container.querySelector('input[name="confirm_prompt_on_action"]');
     if(localConfirmCheckbox) localConfirmCheckbox.checked = settings.confirm_prompt_on_action;
 
     renderMeetingNameTemplates(settings.meeting_name_templates, settings.active_meeting_name_template_id, container);
-    toggleMeetingDateSourceVisibility(localAddMeetingDateCheckbox, container.querySelector('#meeting-date-source-group'));
+    toggleMeetingDateSourceVisibility(localAddMeetingDateCheckbox, container.querySelector('.js-meeting-date-source-group'));
     renderContextFileRules(settings.context_file_rules, container);
     updatePromptPreview(container);
 }
@@ -223,12 +245,8 @@ export function initSettings(container = document, onUpdate = null, initialSetti
         form.querySelector('#confirm-prompt-on-action')?.addEventListener('change', () => { saveSettings(['confirm_prompt_on_action']).then(() => updatePromptPreview()); });
 
         form.addEventListener('submit', (e) => e.preventDefault());
-    } else if (initialSettings) {
-        // Если переданы начальные настройки для модального окна, применяем их
-        // (Рендеринг и применение значений произойдет во внешнем вызове loadSettings(initialSettings, container))
-    } else {
-        loadSettings(null, container); // Загружаем глобальные настройки в модальное окно, если нет специфичных
     }
+    // Для модалки loadSettings вызывается во внешнем коде (modal.js), не дублируем здесь.
 
     const localPromptPreviewContainer = container.querySelector(isModal ? '#modal-preview-col' : '#prompt-preview-container');
     if (localPromptPreviewContainer && !isModal) {
@@ -253,8 +271,8 @@ export function initSettings(container = document, onUpdate = null, initialSetti
         });
     }
     
-    const localContextRulesContainer = form.querySelector(isModal ? '#modal-settings-tab #context-file-rules-container' : '#context-file-rules-container');
-    const addRuleBtn = form.querySelector(isModal ? '#modal-settings-tab #add-context-rule-btn' : '#add-context-rule-btn');
+    const localContextRulesContainer = form.querySelector('.js-context-file-rules-container');
+    const addRuleBtn = form.querySelector('.js-add-context-rule-btn');
     const addRuleHandler = () => {
         addContextRuleRow('', '', true, localContextRulesContainer, updateCallback);
     };
@@ -263,14 +281,17 @@ export function initSettings(container = document, onUpdate = null, initialSetti
         addRuleBtn._handler = addRuleHandler; // Сохраняем ссылку на обработчик для последующего удаления
     }
 
-    const localMeetingNameTemplatesContainer = form.querySelector(isModal ? '#modal-settings-tab #meeting-name-templates-container' : '#meeting-name-templates-container');
-    const addTemplateBtn = form.querySelector(isModal ? '#modal-settings-tab #add-meeting-name-template-btn' : '#add-meeting-name-template-btn');
+    const localMeetingNameTemplatesContainer = form.querySelector('.js-meeting-name-templates-container');
+    const addTemplateBtn = form.querySelector('.js-add-meeting-name-template-btn');
     const addTemplateHandler = () => {
         const newId = `template-${Date.now()}`;
         const newTemplate = { id: newId, template: '' };
-        const newRow = createMeetingNameTemplateRow(newTemplate, null, true); // onUpdate is handled by event delegation in modal
+        const newRow = createMeetingNameTemplateRow(newTemplate, null, true, container);
         localMeetingNameTemplatesContainer.appendChild(newRow);
         newRow.querySelector('.meeting-name-template-input').focus();
+        if (isModal) {
+            updateCallback();
+        }
     };
     addTemplateBtn?.addEventListener('click', addTemplateHandler);
     if (addTemplateBtn && !isModal) {
